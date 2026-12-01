@@ -1,5 +1,5 @@
 const { EventEmitter } = require('node:events');
-const { PermissionsBitField } = require('discord.js');
+const { Collection, PermissionsBitField } = require('discord.js');
 const { BotClient } = require('../../src/client');
 const { loadPrefixCommands, loadSlashCommands } = require('../../src/handlers/commandHandler');
 const { logger } = require('../../src/lib/logger');
@@ -67,7 +67,16 @@ function createMessage(content, { authorId = USER_ID, permissions = [] } = {}) {
 		content,
 		author: createUser(authorId),
 		// The permissions the member has in this message's channel.
-		member: { permissionsIn: (target) => (target === channel ? new PermissionsBitField(permissions) : null) },
+		member: {
+			id: authorId,
+			displayColor: 0,
+			nickname: null,
+			joinedAt: null,
+			roles: { cache: new Collection() },
+			permissionsIn: (target) => (target === channel ? new PermissionsBitField(permissions) : null),
+		},
+		// Tests add mentioned users and members here.
+		mentions: { users: new Collection(), members: new Collection() },
 		guild: { id: GUILD_ID, name: 'Test Server' },
 		channel,
 		channelId: channel.id,

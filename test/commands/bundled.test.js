@@ -11,6 +11,7 @@ const {
 const { loadPrefixCommands, loadSlashCommands } = require('../../src/handlers/commandHandler');
 const { version: botVersion } = require('../../package.json');
 const {
+	BOT_ID,
 	DEVELOPER_ID,
 	GUILD_ID,
 	USER_ID,
@@ -250,7 +251,7 @@ describe('slash commands', () => {
 });
 
 describe('prefix commands', () => {
-	for (const name of ['ping', 'uptime', 'help', 'bot-info']) {
+	for (const name of ['ping', 'uptime', 'help', 'bot-info', 'user-info']) {
 		it(`${name} replies with an embed`, needsPrefix(name), async (t) => {
 			const client = createClient();
 			t.after(() => client.destroy());
@@ -262,6 +263,42 @@ describe('prefix commands', () => {
 			assert.ok(finalReply.embeds?.length > 0, 'expected an embed in the reply');
 		});
 	}
+
+	it('user-info describes the mentioned user, not the bot', needsPrefix('user-info'), async (t) => {
+		const client = createClient();
+		t.after(() => client.destroy());
+		const target = createUser('100000000000000009', 'someone');
+		const message = createMessage(`<@${BOT_ID}> user-info <@${target.id}>`);
+		// With the mention prefix, the bot's own mention comes first.
+		message.mentions.users.set(BOT_ID, client.user).set(target.id, target);
+		message.mentions.members.set(target.id, {
+			id: target.id,
+			displayColor: 0,
+			nickname: 'Target',
+			joinedAt: null,
+			roles: { cache: new Collection() },
+		});
+
+		await client.prefixCommands.get('user-info').execute(message, client, [`<@${target.id}>`]);
+		const embed = embedOf(message.replies[0]);
+		assert.equal(embed.author.name, 'someone');
+		assert.ok(embed.fields.some(({ name, value }) => name === 'Nickname' && value === 'Target'));
+		assert.deepEqual(message.replies[0].allowedMentions, { parse: [] });
+	});
+
+	it('user-info shows the same fields as /user-info', needsPrefix('user-info'), async (t) => {
+		if (!slashNames.has('user-info')) return t.skip('/user-info was removed');
+		const client = createClient();
+		t.after(() => client.destroy());
+		const message = createMessage('?user-info');
+		const interaction = createInteraction('user-info');
+		interaction.inCachedGuild = () => true;
+		interaction.member = message.member;
+
+		await client.prefixCommands.get('user-info').execute(message, client, []);
+		await client.slashCommands.get('user-info').execute(interaction, client);
+		assert.deepEqual(embedOf(message.replies[0]).fields, embedOf(interaction.replies[0]).fields);
+	});
 
 	it('help says when a command does not exist, without echoing pings or code', needsPrefix('help'), async (t) => {
 		const client = createClient();

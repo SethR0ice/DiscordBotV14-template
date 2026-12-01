@@ -9,6 +9,8 @@ All notable changes to this project are documented in this file. The format is b
 ### Added
 
 - Show the bot's own version in `/bot-info` (and `?bot-info`), alongside the Node.js and discord.js versions.
+- A `?user-info` prefix command (aliases `ui` and `whois`), the prefix version of `/user-info`. Both build their embed
+  with the new `createUserInfoEmbed` in `src/lib/userInfo.js`.
 
 ## 4.1.0 - 2026-11-26
 
