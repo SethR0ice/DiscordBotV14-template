@@ -286,6 +286,18 @@ describe('prefix commands', () => {
 		assert.deepEqual(message.replies[0].allowedMentions, { parse: [] });
 	});
 
+	it('user-info describes the caller when used as a reply', needsPrefix('user-info'), async (t) => {
+		const client = createClient();
+		t.after(() => client.destroy());
+		const message = createMessage('?user-info');
+		// A reply that pings its author lists that author in message.mentions too.
+		const repliedTo = createUser('100000000000000009', 'someone');
+		message.mentions.users.set(repliedTo.id, repliedTo);
+
+		await client.prefixCommands.get('user-info').execute(message, client, []);
+		assert.equal(embedOf(message.replies[0]).author.name, message.author.tag);
+	});
+
 	it('user-info shows the same fields as /user-info', needsPrefix('user-info'), async (t) => {
 		if (!slashNames.has('user-info')) return t.skip('/user-info was removed');
 		const client = createClient();
